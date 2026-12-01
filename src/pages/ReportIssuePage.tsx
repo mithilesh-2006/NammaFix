@@ -6,12 +6,11 @@ import {
   MapPin,
   Upload,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CategoryBadge } from '../components/CategoryBadge';
 import { IssueMap } from '../components/IssueMap';
 import { StatusBadge } from '../components/StatusBadge';
-import { useFlagsmithExperiment } from '../context/FlagsmithContext';
 import {
   ALLOWED_IMAGE_TYPES,
   DEFAULT_MAP_CENTER,
@@ -28,12 +27,10 @@ import { confirmIssue, createIssue, fetchIssues } from '../services/issuesServic
 import type { Issue, IssueCategory } from '../types/issue';
 
 export function ReportIssuePage() {
-  const { activeVariant, trackEvent } = useFlagsmithExperiment();
-
   const [existingIssues, setExistingIssues] = useState<Issue[]>([]);
   const [loadingNearby, setLoadingNearby] = useState(true);
 
-  // Community-first (Variant B) step: 'discover' -> 'form'
+  // Community-first step: 'discover' -> 'form'
   const [communityStep, setCommunityStep] = useState<'discover' | 'form'>('discover');
 
   // Form fields (preserved on errors)
@@ -44,7 +41,6 @@ export function ReportIssuePage() {
   const [latitude, setLatitude] = useState<number>(DEFAULT_MAP_CENTER[0]);
   const [longitude, setLongitude] = useState<number>(DEFAULT_MAP_CENTER[1]);
   const [locationLabel, setLocationLabel] = useState('');
-  const [hasPickedLocation, setHasPickedLocation] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
 
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
@@ -54,8 +50,6 @@ export function ReportIssuePage() {
   const [createdIssue, setCreatedIssue] = useState<Issue | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
-
-  const lastTrackedSuggestionKey = useRef<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -75,9 +69,6 @@ export function ReportIssuePage() {
   }, []);
 
   const duplicateCandidates = useMemo(() => {
-    if (!hasPickedLocation && activeVariant === 'standard' && !title.trim()) {
-      return [];
-    }
     return findDuplicateCandidates(existingIssues, {
       latitude,
       longitude,
@@ -87,29 +78,7 @@ export function ReportIssuePage() {
       radiusMeters: DUPLICATE_RADIUS_METERS,
       limit: 4,
     });
-  }, [
-    existingIssues,
-    hasPickedLocation,
-    activeVariant,
-    latitude,
-    longitude,
-    category,
-    title,
-    description,
-  ]);
-
-  // Emit duplicate_suggestion_shown when candidates appear for the current location/category
-  useEffect(() => {
-    if (duplicateCandidates.length === 0) return;
-    const key = `${activeVariant}:${latitude.toFixed(3)}:${longitude.toFixed(3)}:${category}:${duplicateCandidates.length}`;
-    if (lastTrackedSuggestionKey.current === key) return;
-    lastTrackedSuggestionKey.current = key;
-
-    trackEvent('duplicate_suggestion_shown', {
-      suggestion_count: duplicateCandidates.length,
-      category,
-    });
-  }, [duplicateCandidates.length, activeVariant, latitude, longitude, category, trackEvent]);
+  }, [existingIssues, latitude, longitude, category, title, description]);
 
   const handleUseMyLocation = () => {
     if (!('geolocation' in navigator)) {
@@ -124,7 +93,6 @@ export function ReportIssuePage() {
       (pos) => {
         setLatitude(Number(pos.coords.latitude.toFixed(6)));
         setLongitude(Number(pos.coords.longitude.toFixed(6)));
-        setHasPickedLocation(true);
         setGeoStatus('Location updated from your device. You can adjust the pin on the map.');
       },
       () => {
@@ -139,7 +107,6 @@ export function ReportIssuePage() {
   const handleSelectMapPosition = (lat: number, lng: number) => {
     setLatitude(lat);
     setLongitude(lng);
-    setHasPickedLocation(true);
     setGeoStatus(null);
   };
 
@@ -151,11 +118,6 @@ export function ReportIssuePage() {
       if (result.alreadyConfirmed) {
         setConfirmMessage('You have already confirmed this issue.');
       } else {
-        trackEvent('issue_confirmed', { issue_id: issueId, source: 'report_duplicate_check' });
-        trackEvent('duplicate_report_linked', {
-          existing_issue_id: issueId,
-          action: 'confirmed_existing',
-        });
         setConfirmMessage(
           'Your confirmation has been added. This helps the community understand whether the issue is still present.',
         );
@@ -195,10 +157,6 @@ export function ReportIssuePage() {
     setIsSubmitting(true);
     try {
       const saved = await createIssue(input);
-      trackEvent('issue_report_submitted', {
-        issue_id: saved.id,
-        category: saved.category,
-      });
       setCreatedIssue(saved);
     } catch (err) {
       setSubmitError(
@@ -258,8 +216,7 @@ export function ReportIssuePage() {
     );
   }
 
-  const showCommunityDiscoveryStep =
-    activeVariant === 'community_first' && communityStep === 'discover';
+  const showCommunityDiscoveryStep = communityStep === 'discover';
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -274,10 +231,6 @@ export function ReportIssuePage() {
               : 'Provide clear details and an approximate public location. Avoid entering personal home addresses or phone numbers.'}
           </p>
         </div>
-
-        <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">
-          Flow: {activeVariant === 'community_first' ? 'Community-first (Variant B)' : 'Standard (Variant A)'}
-        </span>
       </div>
 
       {showCommunityDiscoveryStep ? (
@@ -388,12 +341,6 @@ export function ReportIssuePage() {
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <Link
                         to={`/issues/${issue.id}`}
-                        onClick={() =>
-                          trackEvent('duplicate_report_linked', {
-                            existing_issue_id: issue.id,
-                            action: 'opened_existing',
-                          })
-                        }
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                       >
                         View details
@@ -435,18 +382,16 @@ export function ReportIssuePage() {
           noValidate
           className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-8"
         >
-          {activeVariant === 'community_first' && (
-            <div className="flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs text-teal-950">
-              <span>Checked nearby issues first. Ready to file a new report.</span>
-              <button
-                type="button"
-                onClick={() => setCommunityStep('discover')}
-                className="font-semibold underline"
-              >
-                Back to nearby check
-              </button>
-            </div>
-          )}
+          <div className="flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs text-teal-950">
+            <span>Checked nearby issues first. Ready to file a new report.</span>
+            <button
+              type="button"
+              onClick={() => setCommunityStep('discover')}
+              className="font-semibold underline"
+            >
+              Back to nearby check
+            </button>
+          </div>
 
           {submitError && (
             <div
@@ -590,7 +535,6 @@ export function ReportIssuePage() {
                     const parsed = Number(raw);
                     if (Number.isFinite(parsed)) {
                       setLatitude(parsed);
-                      setHasPickedLocation(true);
                     }
                   }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
@@ -611,7 +555,6 @@ export function ReportIssuePage() {
                     const parsed = Number(raw);
                     if (Number.isFinite(parsed)) {
                       setLongitude(parsed);
-                      setHasPickedLocation(true);
                     }
                   }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
@@ -640,8 +583,8 @@ export function ReportIssuePage() {
             )}
           </div>
 
-          {/* Non-blocking duplicate helper in Standard Variant */}
-          {activeVariant === 'standard' && duplicateCandidates.length > 0 && (
+          {/* Duplicate helper */}
+          {duplicateCandidates.length > 0 && (
             <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
               <p className="text-xs font-semibold text-amber-950">
                 A similar issue may already be reported nearby. Review it before creating
@@ -659,12 +602,6 @@ export function ReportIssuePage() {
                     </div>
                     <Link
                       to={`/issues/${issue.id}`}
-                      onClick={() =>
-                        trackEvent('duplicate_report_linked', {
-                          existing_issue_id: issue.id,
-                          action: 'opened_from_standard_helper',
-                        })
-                      }
                       className="font-semibold text-teal-800 underline"
                     >
                       Open issue

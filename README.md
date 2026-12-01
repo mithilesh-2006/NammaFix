@@ -18,18 +18,6 @@ Planned core flow:
 3. Find likely similar issues and encourage confirmation rather than duplicate submission.
 4. Confirm that an issue exists.
 5. View status and updates.
-6. Run a Flagsmith experiment comparing the standard reporting flow with a community-first flow.
-
-## Experiment
-
-**Hypothesis:** Showing nearby existing issues before a resident submits a new report will increase useful community contributions and reduce duplicate reports.
-
-- **Variant A:** Standard report form.
-- **Variant B:** Nearby issue discovery, confirmation, and new-report option.
-- **Primary metric (proposed):** useful contributions per eligible visitor (new report or confirmation).
-- **Secondary metric (proposed):** duplicate reports per eligible visitor.
-
-Metric definitions and event payloads must be finalized in the implementation and documented before running the experiment. Do not report simulated traffic as real traffic.
 
 ## Proposed technology stack
 
@@ -39,7 +27,6 @@ These are initial assumptions, not verified implementation facts:
 - Tailwind CSS
 - Supabase for database/auth/storage
 - Leaflet + OpenStreetMap for map display
-- Flagsmith for feature flags and experimentation
 - Vercel for hosting
 
 Confirm the actual dependencies and configuration in `package.json` and project files.
@@ -65,11 +52,8 @@ Copy `.env.example` to `.env` and fill in your public client-side keys (never co
 
 - `VITE_SUPABASE_URL` — Supabase project URL
 - `VITE_SUPABASE_ANON_KEY` — Supabase public anon key
-- `VITE_FLAGSMITH_ENVIRONMENT_ID` — Flagsmith client-side Environment ID
-- `VITE_FLAGSMITH_API` *(optional)* — Custom Flagsmith API URL if self-hosted
-- `VITE_FLAGSMITH_REPORTING_FLAG` *(optional, defaults to `community_first_reporting`)* — Flagsmith feature flag key
 
-If Supabase or Flagsmith environment variables are omitted, the app runs in a clearly labelled local demo mode using sample records in `src/data/sampleIssues.ts`.
+If Supabase environment variables are omitted, the app runs in a clearly labelled local demo mode using sample records in `src/data/sampleIssues.ts`.
 
 ### Supabase database setup
 1. Run `supabase/migrations/001_initial_schema.sql` in the Supabase SQL Editor (creates `issues`, `issue_confirmations`, `issue_updates`, `issue_media`, RLS policies, triggers, `reopen_resolved_issue` RPC, and the `issue-media` storage bucket).

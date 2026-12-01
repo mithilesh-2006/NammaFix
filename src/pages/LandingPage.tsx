@@ -154,7 +154,7 @@ export function LandingPage() {
               Ready to check your neighborhood?
             </p>
             <p className="text-xs text-teal-900">
-              Explore active reports or test the Flagsmith-powered reporting experiment.
+              Explore active neighborhood reports or submit a new civic issue.
             </p>
           </div>
           <Link

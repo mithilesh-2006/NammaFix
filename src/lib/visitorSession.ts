@@ -8,10 +8,9 @@ function generateVisitorId(): string {
 }
 
 /**
- * Returns a stable, non-PII browser session identifier used for:
- * 1. Consistent Flagsmith experiment bucketing.
- * 2. Best-effort duplicate confirmation protection when user authentication
- *    is not enabled.
+ * Returns a stable, non-PII browser session identifier used for
+ * best-effort duplicate confirmation protection when user authentication
+ * is not enabled.
  */
 export function getVisitorId(): string {
   if (typeof window === 'undefined') {

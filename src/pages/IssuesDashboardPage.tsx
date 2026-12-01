@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { IssueCard } from '../components/IssueCard';
 import { IssueMap } from '../components/IssueMap';
-import { useFlagsmithExperiment } from '../context/FlagsmithContext';
 import { ISSUE_CATEGORIES, ISSUE_STATUSES } from '../lib/constants';
 import { computePriorityScore } from '../lib/priority';
 import { confirmIssue, fetchIssues } from '../services/issuesService';
@@ -14,7 +13,6 @@ type ViewMode = 'split' | 'list' | 'map';
 
 export function IssuesDashboardPage() {
   const navigate = useNavigate();
-  const { trackEvent } = useFlagsmithExperiment();
 
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,7 +77,6 @@ export function IssuesDashboardPage() {
       if (result.alreadyConfirmed) {
         setFeedback('You have already confirmed this issue.');
       } else {
-        trackEvent('issue_confirmed', { issue_id: issueId, source: 'dashboard' });
         setFeedback(
           'Your confirmation has been added. This helps the community understand whether the issue is still present.',
         );

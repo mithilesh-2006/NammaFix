@@ -1,13 +1,10 @@
-import { FlaskConical, MapPin, Menu, PlusCircle, ShieldCheck, X } from 'lucide-react';
+import { MapPin, Menu, PlusCircle, ShieldCheck, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { useFlagsmithExperiment } from '../context/FlagsmithContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 
 export function Layout({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { isConfigured: isFlagsmithLive, activeVariant, previewOverride } =
-    useFlagsmithExperiment();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -47,12 +44,6 @@ export function Layout({ children }: { children: ReactNode }) {
             </NavLink>
             <NavLink to="/issues" className={navLinkClass}>
               Explore Issues
-            </NavLink>
-            <NavLink to="/experiment" className={navLinkClass}>
-              <span className="inline-flex items-center gap-1.5">
-                <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-                Experiment
-              </span>
             </NavLink>
             <NavLink to="/moderator" className={navLinkClass}>
               <span className="inline-flex items-center gap-1.5">
@@ -102,13 +93,6 @@ export function Layout({ children }: { children: ReactNode }) {
                 Explore Issues
               </NavLink>
               <NavLink
-                to="/experiment"
-                className={navLinkClass}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Experiment & Flagsmith
-              </NavLink>
-              <NavLink
                 to="/moderator"
                 className={navLinkClass}
                 onClick={() => setMobileMenuOpen(false)}
@@ -127,32 +111,13 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
         )}
 
-        {(!isSupabaseConfigured || !isFlagsmithLive || previewOverride) && (
+        {!isSupabaseConfigured && (
           <div className="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-xs text-amber-950">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
               <span>
-                {!isSupabaseConfigured && (
-                  <>
-                    <strong>Local sample mode:</strong> Supabase env vars are not set yet; showing
-                    labelled sample data.{' '}
-                  </>
-                )}
-                {!isFlagsmithLive && (
-                  <>
-                    <strong>Flagsmith unconfigured:</strong> Using default{' '}
-                    <code>{activeVariant}</code> flow.{' '}
-                  </>
-                )}
-                {previewOverride && (
-                  <>
-                    <strong>Demo preview override active:</strong>{' '}
-                    <code>{previewOverride}</code>.
-                  </>
-                )}
+                <strong>Local sample mode:</strong> Supabase env vars are not set yet;
+                showing labelled sample data.
               </span>
-              <Link to="/experiment" className="font-medium underline">
-                Configure / inspect
-              </Link>
             </div>
           </div>
         )}
@@ -169,12 +134,6 @@ export function Layout({ children }: { children: ReactNode }) {
             confirmations are community signals, not official municipal records.
           </p>
           <p className="flex flex-wrap items-center gap-3 text-slate-500">
-            <span>
-              Active reporting flow:{' '}
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
-                {activeVariant}
-              </code>
-            </span>
             <Link to="/moderator" className="font-medium text-slate-700 hover:underline">
               Moderator portal
             </Link>

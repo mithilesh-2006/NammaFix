@@ -13,7 +13,6 @@ import { Link, useParams } from 'react-router-dom';
 import { CategoryBadge } from '../components/CategoryBadge';
 import { IssueMap } from '../components/IssueMap';
 import { StatusBadge } from '../components/StatusBadge';
-import { useFlagsmithExperiment } from '../context/FlagsmithContext';
 import { STATUS_MAP } from '../lib/constants';
 import { DUPLICATE_RADIUS_METERS, findDuplicateCandidates } from '../lib/duplicateDetection';
 import { formatDateTime, formatRelativeTime } from '../lib/formatters';
@@ -28,7 +27,6 @@ import type { Issue } from '../types/issue';
 
 export function IssueDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const { trackEvent } = useFlagsmithExperiment();
 
   const [issue, setIssue] = useState<Issue | null>(null);
   const [allIssues, setAllIssues] = useState<Issue[]>([]);
@@ -83,7 +81,6 @@ export function IssueDetailsPage() {
       if (res.alreadyConfirmed) {
         setFeedback('You have already confirmed this issue.');
       } else {
-        trackEvent('issue_confirmed', { issue_id: issue.id, source: 'issue_details' });
         setFeedback(
           'Your confirmation has been added. This helps the community understand whether the issue is still present.',
         );

@@ -86,5 +86,3 @@ export interface DuplicateCandidate {
   score: number;
   reason: string;
 }
-
-export type ReportingVariant = 'standard' | 'community_first';
